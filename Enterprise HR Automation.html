@@ -1,0 +1,1498 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HR Automation — Webhook Tester</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c0e12;
+    --surface: #13161c;
+    --surface2: #1a1e27;
+    --border: rgba(255,255,255,0.07);
+    --border-bright: rgba(255,255,255,0.14);
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --accent: #4ade80;
+    --accent-dim: rgba(74,222,128,0.12);
+    --accent-glow: rgba(74,222,128,0.25);
+    --warn: #f59e0b;
+    --error: #f87171;
+    --info: #60a5fa;
+    --purple: #a78bfa;
+    --mono: 'DM Mono', monospace;
+    --display: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--display);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid bg pattern */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(74,222,128,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(74,222,128,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 280px 1fr 360px;
+    grid-template-rows: 60px 1fr;
+    height: 100vh;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── HEADER ── */
+  header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(12,14,18,0.9);
+    backdrop-filter: blur(12px);
+  }
+
+  .logo-mark {
+    width: 28px; height: 28px;
+    background: var(--accent);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 800; color: #0c0e12;
+  }
+
+  header h1 { font-size: 14px; font-weight: 700; letter-spacing: 0.04em; color: var(--text); }
+  header span { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+  .header-right {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 12px;
+  }
+
+  .pulse-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 0 var(--accent-glow);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 var(--accent-glow); }
+    70% { box-shadow: 0 0 0 8px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+
+  .status-text { font-size: 11px; font-family: var(--mono); color: var(--accent); }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    grid-row: 2;
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 16px 0;
+    background: var(--surface);
+  }
+
+  .sidebar-section {
+    padding: 0 16px 8px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+
+  .template-item {
+    padding: 10px 16px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border-left: 2px solid transparent;
+    position: relative;
+  }
+
+  .template-item:hover { background: var(--surface2); }
+  .template-item.active {
+    background: var(--surface2);
+    border-left-color: var(--accent);
+  }
+
+  .template-item .t-event {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    margin-bottom: 5px;
+    font-weight: 500;
+  }
+
+  .ev-onboard { background: rgba(74,222,128,0.15); color: var(--accent); }
+  .ev-offboard { background: rgba(248,113,113,0.15); color: var(--error); }
+  .ev-leave { background: rgba(96,165,250,0.15); color: var(--info); }
+  .ev-performance { background: rgba(167,139,250,0.15); color: var(--purple); }
+  .ev-payroll { background: rgba(245,158,11,0.15); color: var(--warn); }
+  .ev-compliance { background: rgba(107,114,128,0.2); color: #9ca3af; }
+
+  .template-item .t-name {
+    font-size: 12px; font-weight: 600; color: var(--text);
+    display: block; margin-bottom: 2px;
+  }
+
+  .template-item .t-desc {
+    font-size: 10px; color: var(--muted); line-height: 1.4;
+  }
+
+  /* ── MAIN FORM ── */
+  .main {
+    grid-row: 2;
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .form-header {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  }
+
+  .event-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-weight: 500;
+    display: inline-block;
+  }
+
+  .form-title { font-size: 20px; font-weight: 800; margin-top: 4px; }
+  .form-desc { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+
+  .url-bar {
+    display: flex; align-items: center; gap: 0;
+    background: var(--surface2);
+    border: 1px solid var(--border-bright);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .url-method {
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    background: rgba(74,222,128,0.1);
+    color: var(--accent);
+    border-right: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  .url-input {
+    flex: 1;
+    padding: 10px 14px;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+  }
+
+  .url-input::placeholder { color: var(--muted); }
+
+  .auth-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  }
+
+  .field-group {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .field-group-header {
+    padding: 10px 16px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .fields-grid {
+    padding: 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .fields-grid.single { grid-template-columns: 1fr; }
+  .fields-grid.triple { grid-template-columns: 1fr 1fr 1fr; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  input, select, textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 12px;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    width: 100%;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+  }
+
+  select option { background: var(--surface2); }
+
+  textarea {
+    resize: vertical;
+    min-height: 100px;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+
+  .json-editor {
+    min-height: 200px;
+    font-size: 11px;
+    line-height: 1.7;
+    tab-size: 2;
+    color: #a8d8a8;
+  }
+
+  .actions {
+    display: flex; gap: 10px; align-items: center;
+  }
+
+  .btn-send {
+    display: flex; align-items: center; gap: 8px;
+    padding: 11px 24px;
+    background: var(--accent);
+    color: #0c0e12;
+    border: none;
+    border-radius: 8px;
+    font-family: var(--display);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.02em;
+  }
+
+  .btn-send:hover { background: #6ee7a0; transform: translateY(-1px); }
+  .btn-send:active { transform: translateY(0); }
+  .btn-send.loading { opacity: 0.7; pointer-events: none; }
+
+  .btn-secondary {
+    padding: 11px 18px;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border-bright);
+    border-radius: 8px;
+    font-family: var(--display);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-secondary:hover { color: var(--text); border-color: var(--border-bright); background: var(--surface2); }
+
+  .kbd {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 2px 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border-bright);
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  /* ── RESPONSE PANEL ── */
+  .response-panel {
+    grid-row: 2;
+    border-left: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .response-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface2);
+    flex-shrink: 0;
+  }
+
+  .response-header-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .response-tabs {
+    display: flex; gap: 2px;
+  }
+
+  .resp-tab {
+    padding: 4px 10px;
+    font-size: 10px;
+    font-family: var(--mono);
+    cursor: pointer;
+    border-radius: 4px;
+    color: var(--muted);
+    border: 1px solid transparent;
+    background: transparent;
+    transition: all 0.12s;
+  }
+
+  .resp-tab.active {
+    background: var(--surface);
+    border-color: var(--border-bright);
+    color: var(--text);
+  }
+
+  .response-meta {
+    padding: 10px 18px;
+    display: flex; gap: 14px; align-items: center;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    font-family: var(--mono);
+    font-size: 11px;
+    min-height: 40px;
+  }
+
+  .status-pill {
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    font-family: var(--mono);
+  }
+
+  .s-success { background: rgba(74,222,128,0.15); color: var(--accent); }
+  .s-error   { background: rgba(248,113,113,0.15); color: var(--error); }
+  .s-warn    { background: rgba(245,158,11,0.15);  color: var(--warn); }
+  .s-idle    { background: var(--surface2); color: var(--muted); }
+
+  .response-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 18px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .response-idle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 12px;
+    color: var(--muted);
+  }
+
+  .response-idle .icon {
+    width: 48px; height: 48px;
+    border: 1px dashed var(--border-bright);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+
+  .response-idle p { font-size: 12px; text-align: center; line-height: 1.5; }
+
+  /* History */
+  .history-list {
+    display: flex; flex-direction: column; gap: 0;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .history-item {
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.12s;
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .history-item:hover { background: var(--surface2); }
+
+  .history-item .hi-event {
+    font-family: var(--mono); font-size: 9px;
+    padding: 2px 5px; border-radius: 3px;
+    white-space: nowrap;
+  }
+
+  .history-item .hi-name { font-size: 11px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .history-item .hi-time { font-size: 9px; font-family: var(--mono); color: var(--muted); white-space: nowrap; }
+  .history-item .hi-status { font-size: 9px; font-family: var(--mono); }
+
+  /* JSON syntax highlight */
+  .json-key   { color: #60a5fa; }
+  .json-str   { color: #86efac; }
+  .json-num   { color: #fbbf24; }
+  .json-bool  { color: #f472b6; }
+  .json-null  { color: #94a3b8; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 4px; }
+
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(12,14,18,0.3);
+    border-top-color: #0c0e12;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+  .tooltip {
+    position: relative;
+  }
+  .tooltip::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%; transform: translateX(-50%);
+    background: var(--surface2);
+    border: 1px solid var(--border-bright);
+    color: var(--text);
+    font-size: 10px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.15s;
+    font-family: var(--mono);
+  }
+  .tooltip:hover::after { opacity: 1; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 1024px) {
+    .layout {
+      grid-template-columns: 1fr;
+      grid-template-rows: 60px auto auto auto;
+      height: auto;
+      min-height: 100vh;
+    }
+    header {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .sidebar {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+      max-height: 250px;
+      overflow-y: auto;
+    }
+    .main {
+      grid-column: 1 / -1;
+      grid-row: 3;
+      overflow-y: visible;
+    }
+    .response-panel {
+      grid-column: 1 / -1;
+      grid-row: 4;
+      border-left: none;
+      border-top: 1px solid var(--border);
+      height: 500px;
+    }
+    .fields-grid, .auth-row, .fields-grid.triple {
+      grid-template-columns: 1fr !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-mark">HR</div>
+    <div>
+      <h1>n8n HR Webhook Tester</h1>
+      <span>Enterprise Automation — v1.0</span>
+    </div>
+    <div class="header-right">
+      <div class="pulse-dot"></div>
+      <span class="status-text" id="global-status">Ready</span>
+    </div>
+  </header>
+
+  <!-- SIDEBAR: Templates -->
+  <aside class="sidebar">
+    <div class="sidebar-section">Onboarding</div>
+
+    <div class="template-item active" onclick="loadTemplate('onboard_senior_eng')" id="tpl-onboard_senior_eng">
+      <span class="t-event ev-onboard">onboard</span>
+      <span class="t-name">Senior Engineer</span>
+      <span class="t-desc">Backend SWE, full provisioning stack</span>
+    </div>
+    <div class="template-item" onclick="loadTemplate('onboard_product_manager')" id="tpl-onboard_product_manager">
+      <span class="t-event ev-onboard">onboard</span>
+      <span class="t-name">Product Manager</span>
+      <span class="t-desc">PM hire with Jira + Slack setup</span>
+    </div>
+    <div class="template-item" onclick="loadTemplate('onboard_designer')" id="tpl-onboard_designer">
+      <span class="t-event ev-onboard">onboard</span>
+      <span class="t-name">UX Designer</span>
+      <span class="t-desc">Design tools + Figma provisioning</span>
+    </div>
+    <div class="template-item" onclick="loadTemplate('onboard_intern')" id="tpl-onboard_intern">
+      <span class="t-event ev-onboard">onboard</span>
+      <span class="t-name">Summer Intern</span>
+      <span class="t-desc">Limited access, 3-month contract</span>
+    </div>
+
+    <div class="sidebar-section">Offboarding</div>
+
+    <div class="template-item" onclick="loadTemplate('offboard_voluntary')" id="tpl-offboard_voluntary">
+      <span class="t-event ev-offboard">offboard</span>
+      <span class="t-name">Voluntary Resignation</span>
+      <span class="t-desc">2-week notice, clean exit</span>
+    </div>
+    <div class="template-item" onclick="loadTemplate('offboard_redundancy')" id="tpl-offboard_redundancy">
+      <span class="t-event ev-offboard">offboard</span>
+      <span class="t-name">Redundancy</span>
+      <span class="t-desc">Restructure, with severance pay</span>
+    </div>
+    <div class="template-item" onclick="loadTemplate('offboard_involuntary')" id="tpl-offboard_involuntary">
+      <span class="t-event ev-offboard">offboard</span>
+      <span class="t-name">Involuntary Term.</span>
+      <span class="t-desc">Immediate access revocation</span>
+    </div>
+
+    <div class="sidebar-section">Leave Management</div>
+
+    <div class="template-item" onclick="loadTemplate('leave_annual')" id="tpl-leave_annual">
+      <span class="t-event ev-leave">leave</span>
+      <span class="t-name">Annual Leave</span>
+      <span class="t-desc">10 days, manager approval flow</span>
+    </div>
+    <div class="template-item" onclick="loadTemplate('leave_sick')" id="tpl-leave_sick">
+      <span class="t-event ev-leave">leave</span>
+      <span class="t-name">Sick Leave</span>
+      <span class="t-desc">3 days, immediate approval</span>
+    </div>
+    <div class="template-item" onclick="loadTemplate('leave_parental')" id="tpl-leave_parental">
+      <span class="t-event ev-leave">leave</span>
+      <span class="t-name">Parental Leave</span>
+      <span class="t-desc">16 weeks statutory leave</span>
+    </div>
+
+    <div class="sidebar-section">Performance & Payroll</div>
+
+    <div class="template-item" onclick="loadTemplate('performance_q2')" id="tpl-performance_q2">
+      <span class="t-event ev-performance">performance</span>
+      <span class="t-name">Q2 Review Trigger</span>
+      <span class="t-desc">Quarterly cycle kickoff</span>
+    </div>
+    <div class="template-item" onclick="loadTemplate('payroll_monthly')" id="tpl-payroll_monthly">
+      <span class="t-event ev-payroll">payroll</span>
+      <span class="t-name">Monthly Payroll Run</span>
+      <span class="t-desc">June 2025 batch submission</span>
+    </div>
+    <div class="template-item" onclick="loadTemplate('payroll_correction')" id="tpl-payroll_correction">
+      <span class="t-event ev-payroll">payroll</span>
+      <span class="t-name">Payroll Correction</span>
+      <span class="t-desc">Retroactive salary adjustment</span>
+    </div>
+
+    <div class="sidebar-section">Compliance</div>
+
+    <div class="template-item" onclick="loadTemplate('compliance_gdpr')" id="tpl-compliance_gdpr">
+      <span class="t-event ev-compliance">compliance</span>
+      <span class="t-name">GDPR Data Request</span>
+      <span class="t-desc">Subject access request</span>
+    </div>
+    <div class="template-item" onclick="loadTemplate('compliance_audit')" id="tpl-compliance_audit">
+      <span class="t-event ev-compliance">compliance</span>
+      <span class="t-name">Annual Audit Log</span>
+      <span class="t-desc">SOC2 compliance export</span>
+    </div>
+  </aside>
+
+  <!-- MAIN FORM -->
+  <main class="main">
+
+    <div class="form-header">
+      <div>
+        <span class="event-badge ev-onboard" id="form-event-badge">onboard</span>
+        <div class="form-title" id="form-title">Senior Software Engineer — Onboarding</div>
+        <div class="form-desc" id="form-desc">Provisions HRIS, Okta, Google Workspace, Slack, sends welcome email and raises IT ticket</div>
+      </div>
+    </div>
+
+    <!-- URL Bar -->
+    <div class="field-group">
+      <div class="field-group-header">▸ Endpoint Configuration</div>
+      <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;">
+        <div class="url-bar">
+          <div class="url-method">POST</div>
+          <input class="url-input" type="text" id="webhook-url" value="https://omidevx34.app.n8n.cloud/webhook-test/f9eda80c-892a-4bd2-8dbb-78a4fc183dc9" placeholder="https://omidevx34.app.n8n.cloud/webhook-test/...">
+        </div>
+        <div class="auth-row">
+          <div class="field">
+            <label>Auth Header Name</label>
+            <input type="text" id="auth-header" value="" placeholder="X-HR-Secret (Optional)">
+          </div>
+          <div class="field">
+            <label>Auth Token</label>
+            <input type="password" id="auth-token" value="" placeholder="your-secret-token">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Payload Fields -->
+    <div class="field-group" id="form-fields-container">
+      <!-- dynamically rendered -->
+    </div>
+
+    <!-- Raw JSON Editor -->
+    <div class="field-group">
+      <div class="field-group-header" style="justify-content:space-between;">
+        <span>▸ Raw JSON Payload</span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn-secondary" style="padding:4px 10px;font-size:10px;" onclick="formatJSON()">Format</button>
+          <button class="btn-secondary" style="padding:4px 10px;font-size:10px;" onclick="syncFromForm()">↑ Sync from form</button>
+          <button class="btn-secondary" style="padding:4px 10px;font-size:10px;" onclick="syncToForm()">↓ Sync to form</button>
+        </div>
+      </div>
+      <div style="padding:12px 16px;">
+        <textarea class="json-editor" id="json-payload" spellcheck="false"></textarea>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="actions">
+      <button class="btn-send" id="send-btn" onclick="sendRequest()">
+        <span id="send-icon">▶</span>
+        <span id="send-label">Send Request</span>
+      </button>
+      <button class="btn-secondary" onclick="clearResponse()">Clear</button>
+      <button class="btn-secondary" onclick="copyPayload()">Copy JSON</button>
+      <span style="margin-left:auto;font-size:11px;color:var(--muted);">
+        <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span> to send
+      </span>
+    </div>
+
+  </main>
+
+  <!-- RESPONSE PANEL -->
+  <aside class="response-panel">
+    <div class="response-header">
+      <span class="response-header-title">Response</span>
+      <div class="response-tabs">
+        <button class="resp-tab active" onclick="switchRespTab('response', this)">Body</button>
+        <button class="resp-tab" onclick="switchRespTab('headers', this)">Headers</button>
+        <button class="resp-tab" onclick="switchRespTab('history', this)">History</button>
+      </div>
+    </div>
+    <div class="response-meta" id="response-meta">
+      <span class="status-pill s-idle" id="status-pill">—</span>
+      <span style="color:var(--muted);font-family:var(--mono);font-size:11px;" id="response-time"></span>
+      <span style="color:var(--muted);font-family:var(--mono);font-size:11px;" id="response-size"></span>
+    </div>
+
+    <div id="resp-tab-response" style="flex:1;overflow:hidden;display:flex;flex-direction:column;">
+      <div class="response-body" id="response-body">
+        <div class="response-idle">
+          <div class="icon">⚡</div>
+          <p>Configure your webhook URL<br>and press Send Request</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="resp-tab-headers" style="flex:1;overflow:hidden;display:none;flex-direction:column;">
+      <div class="response-body" id="response-headers-body">
+        <div class="response-idle">
+          <div class="icon">≡</div>
+          <p>Response headers will<br>appear here</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="resp-tab-history" style="flex:1;overflow:hidden;display:none;flex-direction:column;">
+      <div class="history-list" id="history-list">
+        <div class="response-idle" style="padding:40px 20px;">
+          <div class="icon">⏱</div>
+          <p>Request history will<br>appear here</p>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// TEMPLATE DATA
+// ═══════════════════════════════════════════════
+const TEMPLATES = {
+
+  onboard_senior_eng: {
+    title: 'Senior Software Engineer — Onboarding',
+    desc: 'Provisions HRIS, Okta, Google Workspace, Slack, sends welcome email and raises IT ticket',
+    event: 'onboard',
+    badgeClass: 'ev-onboard',
+    fields: [
+      { section: 'Employee Details', cols: 2 },
+      { id:'employeeId', label:'Employee ID', value:'EMP-2025-0142', type:'text' },
+      { id:'firstName',  label:'First Name',  value:'Ethan',        type:'text' },
+      { id:'lastName',   label:'Last Name',   value:'Hartwell',     type:'text' },
+      { id:'email',      label:'Work Email',  value:'e.hartwell@company.com', type:'text' },
+      { id:'role',       label:'Job Title',   value:'Senior Software Engineer', type:'text' },
+      { id:'department', label:'Department',  value:'engineering', type:'select',
+        options:['engineering','product','design','hr','finance','operations','marketing','legal'] },
+      { id:'startDate',  label:'Start Date',  value:'2025-08-04', type:'date' },
+      { id:'managerId',  label:'Manager ID',  value:'EMP-2020-0031', type:'text' },
+      { section: 'Contact & Location', cols: 2 },
+      { id:'personalEmail', label:'Personal Email', value:'ethan.hartwell@gmail.com', type:'text' },
+      { id:'phoneNumber',   label:'Phone',          value:'+1-415-555-0182', type:'text' },
+      { id:'location',      label:'Location / Office', value:'San Francisco, CA', type:'text' },
+      { id:'contractType',  label:'Contract Type', value:'full-time', type:'select',
+        options:['full-time','part-time','contract','intern'] },
+    ],
+    extra: { salary: 145000, currency: 'USD', taxCode: '1257L', noticePeriodDays: 60, requiresVPN: true, githubHandle: 'ethandev' }
+  },
+
+  onboard_product_manager: {
+    title: 'Product Manager — Onboarding',
+    desc: 'PM hire: HRIS, Jira product board access, Slack, Figma viewer, welcome kit',
+    event: 'onboard',
+    badgeClass: 'ev-onboard',
+    fields: [
+      { section: 'Employee Details', cols: 2 },
+      { id:'employeeId', label:'Employee ID', value:'EMP-2025-0148', type:'text' },
+      { id:'firstName',  label:'First Name',  value:'Priya',       type:'text' },
+      { id:'lastName',   label:'Last Name',   value:'Nair',        type:'text' },
+      { id:'email',      label:'Work Email',  value:'p.nair@company.com', type:'text' },
+      { id:'role',       label:'Job Title',   value:'Senior Product Manager', type:'text' },
+      { id:'department', label:'Department',  value:'product', type:'select',
+        options:['engineering','product','design','hr','finance','operations','marketing','legal'] },
+      { id:'startDate',  label:'Start Date',  value:'2025-08-11', type:'date' },
+      { id:'managerId',  label:'Manager ID',  value:'EMP-2019-0007', type:'text' },
+      { section: 'Contact & Location', cols: 2 },
+      { id:'personalEmail', label:'Personal Email', value:'priya.nair93@gmail.com', type:'text' },
+      { id:'phoneNumber',   label:'Phone',          value:'+1-650-555-0293', type:'text' },
+      { id:'location',      label:'Location / Office', value:'Remote — Austin, TX', type:'text' },
+      { id:'contractType',  label:'Contract Type', value:'full-time', type:'select',
+        options:['full-time','part-time','contract','intern'] },
+    ],
+    extra: { salary: 135000, currency: 'USD', taxCode: '1257L', noticePeriodDays: 30, requiresVPN: true, figmaRole: 'editor' }
+  },
+
+  onboard_designer: {
+    title: 'UX Designer — Onboarding',
+    desc: 'Full design stack: Figma org seat, Abstract, Zeplin, Slack #design channel',
+    event: 'onboard',
+    badgeClass: 'ev-onboard',
+    fields: [
+      { section: 'Employee Details', cols: 2 },
+      { id:'employeeId', label:'Employee ID', value:'EMP-2025-0155', type:'text' },
+      { id:'firstName',  label:'First Name',  value:'Saoirse',     type:'text' },
+      { id:'lastName',   label:'Last Name',   value:'Flanagan',    type:'text' },
+      { id:'email',      label:'Work Email',  value:'s.flanagan@company.com', type:'text' },
+      { id:'role',       label:'Job Title',   value:'Senior UX Designer', type:'text' },
+      { id:'department', label:'Department',  value:'design', type:'select',
+        options:['engineering','product','design','hr','finance','operations','marketing','legal'] },
+      { id:'startDate',  label:'Start Date',  value:'2025-09-01', type:'date' },
+      { id:'managerId',  label:'Manager ID',  value:'EMP-2021-0044', type:'text' },
+      { section: 'Contact & Location', cols: 2 },
+      { id:'personalEmail', label:'Personal Email', value:'saoirse.f@icloud.com', type:'text' },
+      { id:'phoneNumber',   label:'Phone',          value:'+353-85-555-0177', type:'text' },
+      { id:'location',      label:'Location / Office', value:'Dublin, Ireland', type:'text' },
+      { id:'contractType',  label:'Contract Type', value:'full-time', type:'select',
+        options:['full-time','part-time','contract','intern'] },
+    ],
+    extra: { salary: 95000, currency: 'EUR', taxCode: 'IE-STANDARD', figmaRole: 'editor', abstractSeat: true, requiresVPN: true }
+  },
+
+  onboard_intern: {
+    title: 'Summer Intern — Onboarding',
+    desc: 'Limited 3-month contract, read-only access, no payroll integration',
+    event: 'onboard',
+    badgeClass: 'ev-onboard',
+    fields: [
+      { section: 'Employee Details', cols: 2 },
+      { id:'employeeId', label:'Employee ID', value:'INT-2025-0012', type:'text' },
+      { id:'firstName',  label:'First Name',  value:'Marcus',      type:'text' },
+      { id:'lastName',   label:'Last Name',   value:'Osei',        type:'text' },
+      { id:'email',      label:'Work Email',  value:'m.osei.intern@company.com', type:'text' },
+      { id:'role',       label:'Job Title',   value:'Software Engineering Intern', type:'text' },
+      { id:'department', label:'Department',  value:'engineering', type:'select',
+        options:['engineering','product','design','hr','finance','operations','marketing','legal'] },
+      { id:'startDate',  label:'Start Date',  value:'2025-06-16', type:'date' },
+      { id:'managerId',  label:'Manager ID',  value:'EMP-2022-0067', type:'text' },
+      { section: 'Contact & Location', cols: 2 },
+      { id:'personalEmail', label:'Personal Email', value:'marcus.osei@uni.ac.uk', type:'text' },
+      { id:'phoneNumber',   label:'Phone',          value:'+44-7700-900182', type:'text' },
+      { id:'location',      label:'Location / Office', value:'London, UK', type:'text' },
+      { id:'contractType',  label:'Contract Type', value:'intern', type:'select',
+        options:['full-time','part-time','contract','intern'] },
+    ],
+    extra: { salary: 1800, currency: 'GBP', contractEndDate: '2025-09-12', accessLevel: 'limited', payrollExcluded: true }
+  },
+
+  offboard_voluntary: {
+    title: 'Voluntary Resignation — Offboarding',
+    desc: 'Standard 2-week notice resignation with clean exit and exit survey',
+    event: 'offboard',
+    badgeClass: 'ev-offboard',
+    fields: [
+      { section: 'Employee Details', cols: 2 },
+      { id:'employeeId',      label:'Employee ID',    value:'EMP-2021-0089', type:'text' },
+      { id:'firstName',       label:'First Name',     value:'Jordan',        type:'text' },
+      { id:'lastName',        label:'Last Name',      value:'Blake',         type:'text' },
+      { id:'email',           label:'Work Email',     value:'j.blake@company.com', type:'text' },
+      { section: 'Termination Details', cols: 2 },
+      { id:'terminationType', label:'Termination Type', value:'voluntary', type:'select',
+        options:['voluntary','involuntary','redundancy','retirement','contract_end'] },
+      { id:'terminationDate', label:'Last Day',        value:'2025-07-25', type:'date' },
+      { id:'managerId',       label:'Manager ID',     value:'EMP-2019-0007', type:'text' },
+      { id:'noticePeriodDays',label:'Notice (days)',   value:'14', type:'number' },
+      { section: 'Financials', cols: 2 },
+      { id:'ptoPayout',       label:'PTO Payout ($)',  value:'2400', type:'number' },
+      { id:'noticePay',       label:'Notice Pay ($)',  value:'5200', type:'number' },
+      { id:'personalEmail',   label:'Personal Email (for exit survey)', value:'jordan.blake@gmail.com', type:'text' },
+      { id:'delegateName',    label:'Handover Delegate', value:'Alex Chen', type:'text' },
+    ],
+    extra: { oktaUserId: 'okta-00u1abc234', googleSuspend: true, exitSurveyEnabled: true }
+  },
+
+  offboard_redundancy: {
+    title: 'Redundancy — Offboarding',
+    desc: 'Restructure-driven redundancy with statutory + enhanced severance',
+    event: 'offboard',
+    badgeClass: 'ev-offboard',
+    fields: [
+      { section: 'Employee Details', cols: 2 },
+      { id:'employeeId',      label:'Employee ID',    value:'EMP-2019-0044', type:'text' },
+      { id:'firstName',       label:'First Name',     value:'Caroline',      type:'text' },
+      { id:'lastName',        label:'Last Name',      value:'Müller',        type:'text' },
+      { id:'email',           label:'Work Email',     value:'c.muller@company.com', type:'text' },
+      { section: 'Termination Details', cols: 2 },
+      { id:'terminationType', label:'Termination Type', value:'redundancy', type:'select',
+        options:['voluntary','involuntary','redundancy','retirement','contract_end'] },
+      { id:'terminationDate', label:'Last Day',        value:'2025-08-29', type:'date' },
+      { id:'managerId',       label:'Manager ID',     value:'EMP-2018-0003', type:'text' },
+      { id:'noticePeriodDays',label:'Notice (days)',   value:'30', type:'number' },
+      { section: 'Financials', cols: 2 },
+      { id:'ptoPayout',       label:'PTO Payout (€)',  value:'3800', type:'number' },
+      { id:'noticePay',       label:'Notice Pay (€)',  value:'8500', type:'number' },
+      { id:'severancePay',    label:'Severance (€)',   value:'22000', type:'number' },
+      { id:'personalEmail',   label:'Personal Email',  value:'c.muller.private@web.de', type:'text' },
+    ],
+    extra: { oktaUserId: 'okta-00u7def890', redundancySchemeId: 'RED-2025-Q3-07', legalReviewRequired: true }
+  },
+
+  offboard_involuntary: {
+    title: 'Involuntary Termination — Offboarding',
+    desc: 'Immediate access revocation, P1 priority, no exit survey',
+    event: 'offboard',
+    badgeClass: 'ev-offboard',
+    fields: [
+      { section: 'Employee Details', cols: 2 },
+      { id:'employeeId',      label:'Employee ID',    value:'EMP-2022-0108', type:'text' },
+      { id:'firstName',       label:'First Name',     value:'Ryan',          type:'text' },
+      { id:'lastName',        label:'Last Name',      value:'Costello',      type:'text' },
+      { id:'email',           label:'Work Email',     value:'r.costello@company.com', type:'text' },
+      { section: 'Termination Details', cols: 2 },
+      { id:'terminationType', label:'Termination Type', value:'involuntary', type:'select',
+        options:['voluntary','involuntary','redundancy','retirement','contract_end'] },
+      { id:'terminationDate', label:'Effective Date',  value:'2025-07-10', type:'date' },
+      { id:'managerId',       label:'Manager ID',     value:'EMP-2020-0031', type:'text' },
+      { id:'noticePeriodDays',label:'Notice (days)',   value:'0', type:'number' },
+      { section: 'Financials', cols: 2 },
+      { id:'ptoPayout',       label:'PTO Payout ($)',  value:'0', type:'number' },
+      { id:'noticePay',       label:'Notice Pay ($)',  value:'0', type:'number' },
+      { id:'personalEmail',   label:'Personal Email',  value:'ryan.costello@outlook.com', type:'text' },
+      { id:'caseRef',         label:'HR Case Reference', value:'HRCASE-2025-0044', type:'text' },
+    ],
+    extra: { oktaUserId: 'okta-00u3ghi456', immediateRevocation: true, exitSurveyEnabled: false, escalateToLegal: true }
+  },
+
+  leave_annual: {
+    title: 'Annual Leave Request',
+    desc: 'Standard annual leave — balance check, manager approval, OOO calendar block',
+    event: 'leave',
+    badgeClass: 'ev-leave',
+    fields: [
+      { section: 'Leave Request', cols: 2 },
+      { id:'employeeId', label:'Employee ID', value:'EMP-2021-0089', type:'text' },
+      { id:'firstName',  label:'First Name',  value:'Jordan',       type:'text' },
+      { id:'lastName',   label:'Last Name',   value:'Blake',        type:'text' },
+      { id:'leaveType',  label:'Leave Type',  value:'annual', type:'select',
+        options:['annual','sick','parental','compassionate','study','unpaid'] },
+      { id:'startDate',   label:'Start Date',  value:'2025-08-04', type:'date' },
+      { id:'endDate',     label:'End Date',    value:'2025-08-15', type:'date' },
+      { id:'managerId',   label:'Manager ID',  value:'EMP-2019-0007', type:'text' },
+      { id:'managerEmail',label:'Manager Email', value:'manager@company.com', type:'text' },
+      { section: 'Coverage', cols: 2 },
+      { id:'delegateName', label:'Delegate (Cover)',  value:'Sam Rivera', type:'text' },
+      { id:'reason',       label:'Notes / Reason',    value:'Family vacation — pre-booked.', type:'text' },
+      { id:'leaveBalance', label:'Current Balance (days)', value:'22', type:'number' },
+    ],
+    extra: { _employeeSlackId: 'U01ABCDEF', department: 'product', notifyTeamSlack: true }
+  },
+
+  leave_sick: {
+    title: 'Sick Leave Request',
+    desc: 'Short-term sick leave — auto-approved if < 3 days, notifies team',
+    event: 'leave',
+    badgeClass: 'ev-leave',
+    fields: [
+      { section: 'Leave Request', cols: 2 },
+      { id:'employeeId', label:'Employee ID', value:'EMP-2022-0067', type:'text' },
+      { id:'firstName',  label:'First Name',  value:'Alex',         type:'text' },
+      { id:'lastName',   label:'Last Name',   value:'Kim',          type:'text' },
+      { id:'leaveType',  label:'Leave Type',  value:'sick', type:'select',
+        options:['annual','sick','parental','compassionate','study','unpaid'] },
+      { id:'startDate',   label:'Start Date',  value:'2025-07-14', type:'date' },
+      { id:'endDate',     label:'End Date',    value:'2025-07-16', type:'date' },
+      { id:'managerId',   label:'Manager ID',  value:'EMP-2020-0031', type:'text' },
+      { id:'managerEmail',label:'Manager Email', value:'manager@company.com', type:'text' },
+      { section: 'Coverage', cols: 2 },
+      { id:'delegateName', label:'Delegate', value:'Chris Park', type:'text' },
+      { id:'reason',       label:'Notes',    value:'Flu symptoms — GP advised rest.', type:'text' },
+      { id:'leaveBalance', label:'Current Balance (days)', value:'8', type:'number' },
+    ],
+    extra: { _employeeSlackId: 'U02GHIJKL', department: 'engineering', autoApproveIfUnder: 3 }
+  },
+
+  leave_parental: {
+    title: 'Parental Leave Request',
+    desc: '16-week statutory parental leave with payroll integration and return-to-work plan',
+    event: 'leave',
+    badgeClass: 'ev-leave',
+    fields: [
+      { section: 'Leave Request', cols: 2 },
+      { id:'employeeId', label:'Employee ID', value:'EMP-2020-0055', type:'text' },
+      { id:'firstName',  label:'First Name',  value:'Amara',        type:'text' },
+      { id:'lastName',   label:'Last Name',   value:'Okonkwo',      type:'text' },
+      { id:'leaveType',  label:'Leave Type',  value:'parental', type:'select',
+        options:['annual','sick','parental','compassionate','study','unpaid'] },
+      { id:'startDate',   label:'Start Date',  value:'2025-10-01', type:'date' },
+      { id:'endDate',     label:'End Date',    value:'2026-01-23', type:'date' },
+      { id:'managerId',   label:'Manager ID',  value:'EMP-2018-0003', type:'text' },
+      { id:'managerEmail',label:'Manager Email', value:'director@company.com', type:'text' },
+      { section: 'Coverage', cols: 2 },
+      { id:'delegateName', label:'Interim Cover', value:'Tom Walsh', type:'text' },
+      { id:'reason',       label:'Notes',         value:'Maternity leave — due date 25 Sep 2025.', type:'text' },
+      { id:'leaveBalance', label:'Current Balance (days)', value:'30', type:'number' },
+    ],
+    extra: { _employeeSlackId: 'U03MNOPQR', department: 'hr', smpEligible: true, returnToWorkDate: '2026-01-26', keepInTouchDaysAllowed: 10 }
+  },
+
+  performance_q2: {
+    title: 'Q2 2025 Performance Review — Trigger',
+    desc: 'Initiates quarterly performance cycle for all active employees in the specified department',
+    event: 'performance',
+    badgeClass: 'ev-performance',
+    fields: [
+      { section: 'Review Configuration', cols: 2 },
+      { id:'reviewPeriod',  label:'Review Period', value:'Q2-2025', type:'text' },
+      { id:'department',    label:'Department Scope', value:'engineering', type:'select',
+        options:['all','engineering','product','design','hr','finance','operations','marketing','legal'] },
+      { id:'triggeredBy',   label:'Triggered By (HR ID)', value:'EMP-HR-001', type:'text' },
+      { id:'dueDate',       label:'Submission Deadline', value:'2025-07-31', type:'date' },
+      { section: 'Review Settings', cols: 2 },
+      { id:'reviewType',    label:'Review Type', value:'360', type:'select',
+        options:['self','manager','360','skip-level'] },
+      { id:'formId',        label:'Typeform Form ID', value:'abc123XYZ', type:'text' },
+      { id:'reminderDays',  label:'Send Reminder After (days)', value:'3', type:'number' },
+      { id:'escalateAfterDays', label:'Escalate if No Response (days)', value:'7', type:'number' },
+    ],
+    extra: { notifyViaSlack: true, ccHRDirector: true, anonymousResponses: true }
+  },
+
+  payroll_monthly: {
+    title: 'Monthly Payroll Run — June 2025',
+    desc: 'Full monthly payroll batch: delta sync from HRIS to ADP with validation',
+    event: 'payroll',
+    badgeClass: 'ev-payroll',
+    fields: [
+      { section: 'Payroll Period', cols: 2 },
+      { id:'payPeriod',       label:'Pay Period', value:'2025-06', type:'text' },
+      { id:'payDate',         label:'Pay Date',   value:'2025-06-28', type:'date' },
+      { id:'triggeredBy',     label:'Triggered By', value:'EMP-HR-001', type:'text' },
+      { id:'currency',        label:'Currency', value:'USD', type:'select',
+        options:['USD','EUR','GBP','CAD','AUD'] },
+      { section: 'Scope', cols: 2 },
+      { id:'department',      label:'Department Scope', value:'all', type:'select',
+        options:['all','engineering','product','design','hr','finance','operations','marketing','legal'] },
+      { id:'employeeType',    label:'Employee Type', value:'all', type:'select',
+        options:['all','full-time','part-time','contract'] },
+      { id:'includeNewHires', label:'Include New Hires', value:'true', type:'select',
+        options:['true','false'] },
+      { id:'includeTerminated',label:'Include Terminations', value:'true', type:'select',
+        options:['true','false'] },
+    ],
+    extra: { adpClientId: 'ADP-CLIENT-001', batchMode: true, validateBeforeSubmit: true, notifyPayrollManager: true }
+  },
+
+  payroll_correction: {
+    title: 'Payroll Correction — Retroactive',
+    desc: 'Retroactive salary adjustment for a single employee — triggers out-of-cycle payroll run',
+    event: 'payroll',
+    badgeClass: 'ev-payroll',
+    fields: [
+      { section: 'Correction Details', cols: 2 },
+      { id:'employeeId',      label:'Employee ID',  value:'EMP-2021-0089', type:'text' },
+      { id:'correctionType',  label:'Correction Type', value:'salary_adjustment', type:'select',
+        options:['salary_adjustment','bonus','expense_reimbursement','deduction_correction','tax_code_update'] },
+      { id:'amount',          label:'Correction Amount ($)', value:'1500', type:'number' },
+      { id:'effectiveDate',   label:'Effective Date', value:'2025-06-01', type:'date' },
+      { section: 'Authorisation', cols: 2 },
+      { id:'approvedBy',      label:'Approved By (HR ID)', value:'EMP-HR-002', type:'text' },
+      { id:'reason',          label:'Reason / Notes', value:'Salary backdated to correct grade applied from June.', type:'text' },
+      { id:'payPeriod',       label:'Correcting Pay Period', value:'2025-06', type:'text' },
+      { id:'caseRef',         label:'Finance Case Ref', value:'FIN-CORR-2025-0077', type:'text' },
+    ],
+    extra: { outOfCycleRun: true, notifyEmployee: true, auditTrailRequired: true }
+  },
+
+  compliance_gdpr: {
+    title: 'GDPR Subject Access Request',
+    desc: 'Processes a data subject access request — compiles all employee personal data held',
+    event: 'compliance',
+    badgeClass: 'ev-compliance',
+    fields: [
+      { section: 'Request Details', cols: 2 },
+      { id:'requestType',   label:'Request Type', value:'subject_access', type:'select',
+        options:['subject_access','erasure','rectification','portability','restriction'] },
+      { id:'employeeId',    label:'Employee / Subject ID', value:'EMP-2019-0044', type:'text' },
+      { id:'requestorName', label:'Requestor Name', value:'Caroline Müller', type:'text' },
+      { id:'requestDate',   label:'Request Date', value:'2025-07-01', type:'date' },
+      { section: 'Handling', cols: 2 },
+      { id:'dueDate',       label:'Regulatory Deadline', value:'2025-08-01', type:'date' },
+      { id:'assignedDPO',   label:'Assigned DPO', value:'EMP-DPO-001', type:'text' },
+      { id:'deliveryMethod',label:'Delivery Method', value:'encrypted_email', type:'select',
+        options:['encrypted_email','secure_portal','physical_mail'] },
+      { id:'jurisdiction',  label:'Jurisdiction', value:'EU-GDPR', type:'select',
+        options:['EU-GDPR','UK-GDPR','CCPA','PIPEDA'] },
+    ],
+    extra: { ticketRef: 'GDPR-2025-0019', legalHoldActive: false, retentionOverride: false }
+  },
+
+  compliance_audit: {
+    title: 'Annual Audit Log Export — SOC2',
+    desc: 'Triggers export of full audit event log for SOC2 Type II compliance review',
+    event: 'compliance',
+    badgeClass: 'ev-compliance',
+    fields: [
+      { section: 'Audit Configuration', cols: 2 },
+      { id:'auditType',    label:'Audit Type', value:'SOC2', type:'select',
+        options:['SOC2','ISO27001','GDPR-DPIA','internal','external'] },
+      { id:'periodStart',  label:'Period Start', value:'2024-07-01', type:'date' },
+      { id:'periodEnd',    label:'Period End',   value:'2025-06-30', type:'date' },
+      { id:'requestedBy',  label:'Requested By', value:'EMP-AUDIT-001', type:'text' },
+      { section: 'Export Settings', cols: 2 },
+      { id:'format',       label:'Export Format', value:'json', type:'select',
+        options:['json','csv','pdf','xlsx'] },
+      { id:'includeEvents',label:'Include Event Types', value:'all', type:'select',
+        options:['all','access','payroll','hr_changes','auth','errors'] },
+      { id:'destination',  label:'Destination', value:'s3://audit-bucket/soc2-2025/', type:'text' },
+      { id:'encryptOutput',label:'Encrypt Output', value:'true', type:'select',
+        options:['true','false'] },
+    ],
+    extra: { notifyAuditor: true, generateSummaryReport: true, auditRef: 'SOC2-2025-ANNUAL' }
+  }
+};
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let currentTemplate = 'onboard_senior_eng';
+let requestHistory = [];
+let activeRespTab = 'response';
+
+// ═══════════════════════════════════════════════
+// RENDER FORM
+// ═══════════════════════════════════════════════
+function loadTemplate(key) {
+  document.querySelectorAll('.template-item').forEach(el => el.classList.remove('active'));
+  const el = document.getElementById('tpl-' + key);
+  if (el) el.classList.add('active');
+
+  currentTemplate = key;
+  const tpl = TEMPLATES[key];
+
+  document.getElementById('form-title').textContent = tpl.title;
+  document.getElementById('form-desc').textContent = tpl.desc;
+  const badge = document.getElementById('form-event-badge');
+  badge.textContent = tpl.event;
+  badge.className = 'event-badge ' + tpl.badgeClass;
+
+  renderFields(tpl);
+  syncFromForm();
+}
+
+function renderFields(tpl) {
+  const container = document.getElementById('form-fields-container');
+  let html = '';
+  let inSection = false;
+  let cols = 2;
+
+  for (const f of tpl.fields) {
+    if (f.section) {
+      if (inSection) html += '</div></div>';
+      cols = f.cols || 2;
+      const colClass = cols === 1 ? 'single' : cols === 3 ? 'triple' : '';
+      html += `<div class="field-group-header">▸ ${f.section}</div><div class="fields-grid ${colClass}">`;
+      inSection = true;
+      continue;
+    }
+    const fullClass = f.full ? ' full' : '';
+    if (f.type === 'select') {
+      const opts = f.options.map(o => `<option value="${o}"${o === f.value ? ' selected' : ''}>${o}</option>`).join('');
+      html += `<div class="field${fullClass}"><label>${f.label}</label><select id="field-${f.id}">${opts}</select></div>`;
+    } else if (f.type === 'number') {
+      html += `<div class="field${fullClass}"><label>${f.label}</label><input type="number" id="field-${f.id}" value="${f.value}"></div>`;
+    } else if (f.type === 'date') {
+      html += `<div class="field${fullClass}"><label>${f.label}</label><input type="date" id="field-${f.id}" value="${f.value}"></div>`;
+    } else {
+      html += `<div class="field${fullClass}"><label>${f.label}</label><input type="text" id="field-${f.id}" value="${f.value}"></div>`;
+    }
+  }
+
+  if (inSection) html += '</div>';
+  container.innerHTML = html;
+
+  // Attach live-sync to all inputs
+  container.querySelectorAll('input, select, textarea').forEach(el => {
+    el.addEventListener('input', debounce(syncFromForm, 300));
+  });
+}
+
+function syncFromForm() {
+  const tpl = TEMPLATES[currentTemplate];
+  const payload = { event: tpl.event };
+
+  for (const f of tpl.fields) {
+    if (f.section) continue;
+    const el = document.getElementById('field-' + f.id);
+    if (!el) continue;
+    let val = el.value;
+    if (f.type === 'number') val = parseFloat(val) || 0;
+    payload[f.id] = val;
+  }
+
+  Object.assign(payload, tpl.extra || {});
+  document.getElementById('json-payload').value = JSON.stringify(payload, null, 2);
+}
+
+function syncToForm() {
+  try {
+    const raw = document.getElementById('json-payload').value;
+    const data = JSON.parse(raw);
+    const tpl = TEMPLATES[currentTemplate];
+    for (const f of tpl.fields) {
+      if (f.section) continue;
+      if (data[f.id] !== undefined) {
+        const el = document.getElementById('field-' + f.id);
+        if (el) el.value = data[f.id];
+      }
+    }
+  } catch(e) {
+    showToast('Invalid JSON — cannot sync to form', 'error');
+  }
+}
+
+function formatJSON() {
+  try {
+    const raw = document.getElementById('json-payload').value;
+    const parsed = JSON.parse(raw);
+    document.getElementById('json-payload').value = JSON.stringify(parsed, null, 2);
+  } catch(e) {
+    showToast('Invalid JSON', 'error');
+  }
+}
+
+// ═══════════════════════════════════════════════
+// SEND REQUEST
+// ═══════════════════════════════════════════════
+async function sendRequest() {
+  const url = document.getElementById('webhook-url').value.trim();
+  const authHeader = document.getElementById('auth-header').value.trim();
+  const authToken = document.getElementById('auth-token').value.trim();
+  const rawPayload = document.getElementById('json-payload').value;
+
+  if (!url) { showToast('Please enter a webhook URL', 'error'); return; }
+
+  let payload;
+  try {
+    payload = JSON.parse(rawPayload);
+  } catch(e) {
+    showToast('Invalid JSON payload', 'error');
+    return;
+  }
+
+  setLoading(true);
+  document.getElementById('global-status').textContent = 'Sending...';
+
+  const headers = { 'Content-Type': 'application/json' };
+  if (authHeader && authToken) headers[authHeader] = authToken;
+
+  const start = performance.now();
+  let result;
+
+  try {
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload)
+    });
+
+    const duration = Math.round(performance.now() - start);
+    const text = await resp.text();
+    let body;
+    try { body = JSON.parse(text); } catch { body = text; }
+
+    const respHeaders = {};
+    resp.headers.forEach((v, k) => { respHeaders[k] = v; });
+
+    result = {
+      status: resp.status,
+      statusText: resp.statusText,
+      duration,
+      body,
+      headers: respHeaders,
+      ok: resp.ok
+    };
+
+    showResponse(result);
+    addToHistory(result, payload);
+    document.getElementById('global-status').textContent = resp.ok ? 'Success' : 'Error';
+
+  } catch (err) {
+    const duration = Math.round(performance.now() - start);
+    result = {
+      status: 0,
+      statusText: 'Network Error',
+      duration,
+      body: { error: err.message, hint: 'Check your n8n instance is running and the webhook URL is correct. CORS may also block browser requests — use the n8n test URL or a proxy.' },
+      headers: {},
+      ok: false
+    };
+    showResponse(result);
+    addToHistory(result, payload);
+    document.getElementById('global-status').textContent = 'Failed';
+  }
+
+  setLoading(false);
+}
+
+function showResponse(result) {
+  const pill = document.getElementById('status-pill');
+  const timeEl = document.getElementById('response-time');
+  const sizeEl = document.getElementById('response-size');
+  const bodyEl = document.getElementById('response-body');
+  const headersEl = document.getElementById('response-headers-body');
+
+  const bodyStr = typeof result.body === 'string' ? result.body : JSON.stringify(result.body, null, 2);
+  const bytes = new TextEncoder().encode(bodyStr).length;
+
+  pill.textContent = result.status ? `${result.status} ${result.statusText}` : 'Network Error';
+  pill.className = 'status-pill ' + (result.ok ? 's-success' : result.status >= 400 ? 's-error' : 's-warn');
+  timeEl.textContent = `${result.duration}ms`;
+  sizeEl.textContent = bytes < 1024 ? `${bytes} B` : `${(bytes/1024).toFixed(1)} KB`;
+
+  bodyEl.innerHTML = syntaxHighlight(bodyStr);
+  headersEl.innerHTML = syntaxHighlight(JSON.stringify(result.headers, null, 2));
+}
+
+function syntaxHighlight(str) {
+  return str
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, (match) => {
+      let cls = 'json-num';
+      if (/^"/.test(match)) cls = /:$/.test(match) ? 'json-key' : 'json-str';
+      else if (/true|false/.test(match)) cls = 'json-bool';
+      else if (/null/.test(match)) cls = 'json-null';
+      return `<span class="${cls}">${match}</span>`;
+    });
+}
+
+function addToHistory(result, payload) {
+  const tpl = TEMPLATES[currentTemplate];
+  const entry = {
+    id: Date.now(),
+    templateKey: currentTemplate,
+    templateTitle: tpl.title,
+    event: tpl.event,
+    badgeClass: tpl.badgeClass,
+    status: result.status,
+    ok: result.ok,
+    duration: result.duration,
+    time: new Date().toLocaleTimeString(),
+    result,
+    payload
+  };
+  requestHistory.unshift(entry);
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = document.getElementById('history-list');
+  if (!requestHistory.length) return;
+
+  list.innerHTML = requestHistory.map(e => `
+    <div class="history-item" onclick="loadHistoryItem(${e.id})">
+      <span class="hi-event ev-${e.event}">${e.event}</span>
+      <span class="hi-name">${e.templateTitle}</span>
+      <span class="hi-status" style="color:${e.ok ? 'var(--accent)' : 'var(--error)'}">${e.status || 'ERR'}</span>
+      <span class="hi-time">${e.time}</span>
+    </div>
+  `).join('');
+}
+
+function loadHistoryItem(id) {
+  const entry = requestHistory.find(e => e.id === id);
+  if (!entry) return;
+  showResponse(entry.result);
+  switchRespTab('response', document.querySelector('.resp-tab'));
+}
+
+function switchRespTab(tab, btnEl) {
+  activeRespTab = tab;
+  document.querySelectorAll('.resp-tab').forEach(b => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+
+  document.getElementById('resp-tab-response').style.display = tab === 'response' ? 'flex' : 'none';
+  document.getElementById('resp-tab-headers').style.display = tab === 'headers' ? 'flex' : 'none';
+  document.getElementById('resp-tab-history').style.display = tab === 'history' ? 'flex' : 'none';
+}
+
+function setLoading(on) {
+  const btn = document.getElementById('send-btn');
+  const icon = document.getElementById('send-icon');
+  const label = document.getElementById('send-label');
+  btn.classList.toggle('loading', on);
+  if (on) {
+    icon.innerHTML = '<span class="spinner"></span>';
+    label.textContent = 'Sending…';
+  } else {
+    icon.textContent = '▶';
+    label.textContent = 'Send Request';
+  }
+}
+
+function clearResponse() {
+  document.getElementById('response-body').innerHTML = '<div class="response-idle"><div class="icon">⚡</div><p>Configure your webhook URL<br>and press Send Request</p></div>';
+  document.getElementById('response-headers-body').innerHTML = '<div class="response-idle"><div class="icon">≡</div><p>Response headers will<br>appear here</p></div>';
+  document.getElementById('status-pill').textContent = '—';
+  document.getElementById('status-pill').className = 'status-pill s-idle';
+  document.getElementById('response-time').textContent = '';
+  document.getElementById('response-size').textContent = '';
+  document.getElementById('global-status').textContent = 'Ready';
+}
+
+function copyPayload() {
+  const text = document.getElementById('json-payload').value;
+  navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard!', 'success'));
+}
+
+function showToast(msg, type) {
+  const existing = document.getElementById('toast');
+  if (existing) existing.remove();
+  const t = document.createElement('div');
+  t.id = 'toast';
+  t.textContent = msg;
+  t.style.cssText = `
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    background:${type==='error'?'#f87171':type==='success'?'#4ade80':'#fbbf24'};
+    color:#0c0e12;padding:8px 18px;border-radius:6px;font-size:12px;font-weight:600;
+    font-family:'Syne',sans-serif;z-index:9999;letter-spacing:0.03em;
+    animation:fadeInUp 0.2s ease;
+  `;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+function debounce(fn, ms) {
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
+
+// Keyboard shortcut
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    sendRequest();
+  }
+});
+
+// Init
+loadTemplate('onboard_senior_eng');
+</script>
+
+<style>
+@keyframes fadeInUp {
+  from { opacity:0; transform:translateX(-50%) translateY(8px); }
+  to   { opacity:1; transform:translateX(-50%) translateY(0); }
+}
+</style>
+</body>
+</html>

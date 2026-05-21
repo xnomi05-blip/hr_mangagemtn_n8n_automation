@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lead Routing System - Qualification Form</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 600px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #999;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-section {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .form-section:last-of-type {
+            border-bottom: none;
+            margin-bottom: 20px;
+            padding-bottom: 0;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="tel"],
+        input[type="url"],
+        input[type="number"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+
+        input[type="text"]:focus,
+        input[type="email"]:focus,
+        input[type="tel"]:focus,
+        input[type="url"]:focus,
+        input[type="number"]:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 5px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .form-row-full {
+            grid-column: 1 / -1;
+        }
+
+        .radio-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .radio-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .radio-item input[type="radio"] {
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+        }
+
+        .radio-item label {
+            margin-bottom: 0;
+            font-weight: normal;
+            cursor: pointer;
+        }
+
+        .info-box {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 12px 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            color: #555;
+        }
+
+        .info-box strong {
+            color: #667eea;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .form-footer {
+            text-align: center;
+            margin-top: 20px;
+            color: #999;
+            font-size: 12px;
+        }
+
+        .required {
+            color: #e74c3c;
+        }
+
+        .success-message {
+            display: none;
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+            padding: 20px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+
+        .success-message.show {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .success-message h3 {
+            color: #2e7d32;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+
+        .success-message p {
+            color: #388e3c;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .success-message .checkmark {
+            font-size: 24px;
+            color: #4caf50;
+            margin-right: 8px;
+        }
+
+        #leadForm.submitted {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .reset-link {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .reset-link:hover {
+            text-decoration: underline;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .container {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Lead Qualification Form</h1>
+        <p class="subtitle">Help us route your inquiry to the right team</p>
+
+        <div id="successMessage" class="success-message">
+            <h3><span class="checkmark">✓</span>Thank You! Your Submission Received</h3>
+            <p>We've received your qualification form and our team will route it to the appropriate department based on your company size.</p>
+            <p style="margin-top: 10px;"><strong>Enterprise leads</strong> will be routed to Salesforce & notified on Slack</p>
+            <p><strong>SMB leads</strong> will be routed to HubSpot & your sales rep will be emailed</p>
+            <p style="margin-top: 15px;"><a href="#" class="reset-link" onclick="resetForm(event)">← Submit Another Form</a></p>
+        </div>
+
+        <form id="leadForm" onsubmit="handleFormSubmit(event)">
+
+            <!-- Contact Information Section -->
+            <div class="form-section">
+                <div class="section-title">Contact Information</div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="firstName">First Name <span class="required">*</span></label>
+                        <input type="text" id="firstName" name="firstName" placeholder="John" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="lastName">Last Name <span class="required">*</span></label>
+                        <input type="text" id="lastName" name="lastName" placeholder="Doe" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email Address <span class="required">*</span></label>
+                    <input type="email" id="email" name="email" placeholder="john.doe@company.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">Phone Number <span class="required">*</span></label>
+                    <input type="tel" id="phone" name="phone" placeholder="+1 (555) 123-4567" required>
+                </div>
+            </div>
+
+            <!-- Company Information Section -->
+            <div class="form-section">
+                <div class="section-title">Company Information</div>
+
+                <div class="form-group">
+                    <label for="companyName">Company Name <span class="required">*</span></label>
+                    <input type="text" id="companyName" name="companyName" placeholder="Acme Corporation" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="industry">Industry <span class="required">*</span></label>
+                    <select id="industry" name="industry" required>
+                        <option value="">Select an industry</option>
+                        <option value="technology">Technology</option>
+                        <option value="finance">Finance</option>
+                        <option value="healthcare">Healthcare</option>
+                        <option value="manufacturing">Manufacturing</option>
+                        <option value="retail">Retail</option>
+                        <option value="education">Education</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="website">Company Website</label>
+                    <input type="url" id="website" name="website" placeholder="https://www.company.com">
+                </div>
+
+                <div class="form-group">
+                    <label for="companySize">Number of Employees <span class="required">*</span></label>
+                    <div class="info-box">
+                        <strong>Note:</strong> This determines your routing (50+ employees = Enterprise path)
+                    </div>
+                    <select id="companySize" name="companySize" required>
+                        <option value="">Select company size</option>
+                        <option value="5">1-10 employees</option>
+                        <option value="18">11-25 employees</option>
+                        <option value="38">26-50 employees</option>
+                        <option value="75">51-100 employees (Enterprise)</option>
+                        <option value="175">101-250 employees (Enterprise)</option>
+                        <option value="375">251-500 employees (Enterprise)</option>
+                        <option value="750">501-1,000 employees (Enterprise)</option>
+                        <option value="1000">1,000+ employees (Enterprise)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="revenue">Annual Revenue (USD)</label>
+                    <select id="revenue" name="revenue">
+                        <option value="">Select revenue range</option>
+                        <option value="250000">Under $500K</option>
+                        <option value="750000">$500K - $1M</option>
+                        <option value="3000000">$1M - $5M</option>
+                        <option value="7500000">$5M - $10M</option>
+                        <option value="30000000">$10M - $50M</option>
+                        <option value="50000000">$50M+</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Interest & Needs Section -->
+            <div class="form-section">
+                <div class="section-title">Interest & Needs</div>
+
+                <div class="form-group">
+                    <label>What is your primary role? <span class="required">*</span></label>
+                    <div class="radio-group">
+                        <div class="radio-item">
+                            <input type="radio" id="ceo" name="role" value="CEO/Founder" required>
+                            <label for="ceo">CEO/Founder</label>
+                        </div>
+                        <div class="radio-item">
+                            <input type="radio" id="manager" name="role" value="Manager" required>
+                            <label for="manager">Manager</label>
+                        </div>
+                        <div class="radio-item">
+                            <input type="radio" id="director" name="role" value="Director" required>
+                            <label for="director">Director</label>
+                        </div>
+                        <div class="radio-item">
+                            <input type="radio" id="other-role" name="role" value="Other" required>
+                            <label for="other-role">Other</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="message">Tell us about your needs <span class="required">*</span></label>
+                    <textarea id="message" name="message" placeholder="Describe what you're looking for and your current challenges..." required style="min-height: 100px;"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="budget">Estimated Budget <span class="required">*</span></label>
+                    <select id="budget" name="budget" required>
+                        <option value="">Select budget range</option>
+                        <option value="2500">$0 - $5K</option>
+                        <option value="7500">$5K - $10K</option>
+                        <option value="30000">$10K - $50K</option>
+                        <option value="75000">$50K - $100K</option>
+                        <option value="100000">$100K+</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="timeline">Implementation Timeline <span class="required">*</span></label>
+                    <select id="timeline" name="timeline" required>
+                        <option value="">Select timeline</option>
+                        <option value="immediate">Immediate (within 1 month)</option>
+                        <option value="soon">Soon (1-3 months)</option>
+                        <option value="moderate">Moderate (3-6 months)</option>
+                        <option value="flexible">Flexible (6+ months)</option>
+                        <option value="exploring">Just exploring</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit" id="submitBtn">Submit Qualification Form</button>
+
+            <div class="form-footer">
+                <p>✓ Your information will be securely processed and routed to the appropriate sales team</p>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        async function handleFormSubmit(event) {
+            event.preventDefault();
+
+            const form = document.getElementById('leadForm');
+            const submitBtn = document.getElementById('submitBtn');
+            const successMessage = document.getElementById('successMessage');
+
+            // Disable submit button during submission
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+
+            try {
+                // Get form data
+                const formData = new FormData(form);
+                const params = new URLSearchParams(formData);
+
+                // Send data to webhook
+                const response = await fetch(
+                    'https://may520268.app.n8n.cloud/webhook-test/a5a68770-4ed6-4487-aa00-df1c11f657b0?' + params.toString(),
+                    { method: 'GET' }
+                );
+
+                if (response.ok) {
+                    // Show success message
+                    form.classList.add('submitted');
+                    successMessage.classList.add('show');
+
+                    // Scroll to top to show success message
+                    successMessage.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                } else {
+                    throw new Error('Submission failed');
+                }
+            } catch (error) {
+                alert('Error submitting form. Please try again.');
+                console.error('Form submission error:', error);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit Qualification Form';
+            }
+        }
+
+        function resetForm(event) {
+            event.preventDefault();
+
+            const form = document.getElementById('leadForm');
+            const successMessage = document.getElementById('successMessage');
+
+            // Hide success message and reset form
+            form.classList.remove('submitted');
+            successMessage.classList.remove('show');
+            form.reset();
+
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
